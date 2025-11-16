@@ -1,38 +1,35 @@
-
 import React, { useEffect, useState } from "react";
-import { Products as API, Cart } from "../api";
+import { Products as PAPI, Cart } from "../api";
 
-export default function Products({ onAddSuccess }) {
+export default function Products({ user }) {
   const [items, setItems] = useState([]);
   const [err, setErr] = useState("");
 
-  useEffect(() => {
-    API.list()
-      .then(setItems)
-      .catch(() => setErr("Failed to fetch"));
-  }, []);
+  const load = async () => {
+    try { setItems(await PAPI.list()); }
+    catch (e) { setErr(e.message); }
+  };
+  useEffect(()=>{ load(); }, []);
 
-  async function addToCart(id) {
-    try {
-      await Cart.add(id, 1);
-      if (onAddSuccess) onAddSuccess();
-      alert("Added to cart");
-    } catch (e) {
-      alert("Add to cart failed: " + e.message);
-    }
-  }
+  const add = async (id) => {
+    try { await Cart.add(id, 1); alert("Added to cart"); }
+    catch (e) { alert(e.message); }
+  };
 
   return (
     <div>
-      <h2 style={{marginBottom:12}}>Products</h2>
-      {err && <div className="alert">{err}</div>}
-      <div className="product-grid">
-        {items.map((p) => (
-          <div className="product-card" key={p.id}>
-            <img src={p.image_url} alt={p.name} />
-            <div className="product-name">{p.name}</div>
-            <div className="product-price">₹{Number(p.price).toFixed(2)}</div>
-            <button onClick={() => addToCart(p.id)}>Add to Cart</button>
+      <h2>Products</h2>
+      {err && <div style={{color:"crimson"}}>{err}</div>}
+      <div style={{display:"grid", gap:12}}>
+        {items.map(p => (
+          <div key={p.id} style={{display:"grid", gridTemplateColumns:"160px 1fr auto", gap:12, alignItems:"center", border:"1px solid #ddd", padding:12, borderRadius:8}}>
+            <img src={p.image_url} alt={p.name} width="160" height="120" style={{objectFit:"cover"}} />
+            <div>
+              <div style={{fontWeight:600}}>{p.name}</div>
+              <div>₹{Number(p.price).toFixed(2)}</div>
+              <div style={{color:"#555"}}>{p.description}</div>
+            </div>
+            <button onClick={()=>add(p.id)}>Add to cart</button>
           </div>
         ))}
       </div>

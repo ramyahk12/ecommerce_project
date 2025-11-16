@@ -1,126 +1,59 @@
-
 import React, { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
-import { Auth, Cart } from "./api";
-
-import Home from "./pages/Home";
-import Products from "./pages/Products";
-import CartPage from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import Admin from "./pages/Admin";
+import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import { Auth } from "./api";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Products from "./pages/Products";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import Admin from "./pages/Admin";
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [cartCount, setCartCount] = useState(0);
-
-  //LOAD USER
-  async function loadUser() {
-    try {
-      const u = await Auth.me();
-
-    
-      if (u && u.id) {
-        setUser(u); 
-      } else {
-        setUser(null); 
-      }
-    } catch {
-      setUser(null);
-    }
-  }
-
-  // LOAD CART COUNT
-  async function refreshCartCount() {
-    try {
-      const res = await Cart.get();
-      const total = res.items.reduce((t, i) => t + i.quantity, 0);
-      setCartCount(total);
-    } catch {
-      setCartCount(0);
-    }
-  }
+  const nav = useNavigate();
 
   useEffect(() => {
-    loadUser();
-    refreshCartCount();
+    Auth.me().then(setUser).catch(() => setUser(null));
   }, []);
 
-  // LOGOUT
-  async function handleLogout() {
+  const onLogout = async () => {
     await Auth.logout();
     setUser(null);
-    setCartCount(0);
-  }
+    nav("/login");
+  };
 
   return (
-    <BrowserRouter>
-      <nav className="navbar">
-        <div className="brand">
-          <Link to="/">E-Shop</Link>
-        </div>
-
-        <div className="nav-left">
-          <Link to="/home">Home</Link>
-          <Link to="/products">Products</Link>
-          <Link to="/cart">
-            Cart <span className="count-bubble">{cartCount}</span>
-          </Link>
+    <div style={{maxWidth: 900, margin: "0 auto", padding: 16}}>
+      <header style={{display:"flex", gap:12, alignItems:"center", justifyContent:"space-between"}}>
+        <nav style={{display:"flex", gap:12}}>
+          <Link to="/">Products</Link>
+          <Link to="/cart">Cart</Link>
           <Link to="/checkout">Checkout</Link>
-
-          {/* SHOW ONLY FOR ADMIN */}
-          {user?.is_admin === 1 && <Link to="/admin">Admin</Link>}
-        </div>
-
-        <div className="nav-right">
+          {user?.is_admin ? <Link to="/admin">Admin</Link> : null}
+        </nav>
+        <div>
           {user ? (
             <>
-              <span className="user-email">{user.email}</span>
-              <button className="logout-btn" onClick={handleLogout}>
-                Logout
-              </button>
+              <span style={{marginRight: 8}}>{user.email}</span>
+              <button onClick={onLogout}>Logout</button>
             </>
           ) : (
             <>
-              <Link to="/login">Login</Link>
+              <Link to="/login">Login</Link>{" | "}
               <Link to="/register">Register</Link>
             </>
           )}
         </div>
-      </nav>
-
-      {/* //ROUTES  */}
-      <main className="container">
-        <Routes>
-          <Route path="/" element={<Navigate to="/home" />} />
-          <Route path="/home" element={<Home />} />
-          <Route path="/products" element={<Products onAddSuccess={refreshCartCount} />} />
-          <Route path="/cart" element={<CartPage onCartChange={refreshCartCount} />} />
-          <Route path="/checkout" element={<Checkout />} />
-
-          {/* ADMIN PROTECTED */}
-          <Route
-            path="/admin"
-            element={user?.is_admin === 1 ? <Admin /> : <Navigate to="/login" />}
-          />
-
-          <Route
-            path="/login"
-            element={
-              <Login
-                onLogin={() => {
-                  loadUser();
-                  refreshCartCount();
-                }}
-              />
-            }
-          />
-          <Route path="/register" element={<Register />} />
-
-          <Route path="*" element={<h2 style={{ textAlign: "center" }}>404 Not Found</h2>} />
-        </Routes>
-      </main>
-    </BrowserRouter>
+      </header>
+      <hr/>
+      <Routes>
+        <Route path="/" element={<Products user={user} />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/login" element={<Login onAuthed={setUser} />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+-- schema.sql
 CREATE DATABASE IF NOT EXISTS ecommerce CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ecommerce;
 
@@ -20,7 +21,7 @@ CREATE TABLE IF NOT EXISTS products (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Cart items
+-- Cart (simple per-user cart)
 CREATE TABLE IF NOT EXISTS cart_items (
   user_id INT NOT NULL,
   product_id INT NOT NULL,
@@ -47,16 +48,12 @@ CREATE TABLE IF NOT EXISTS order_items (
   quantity INT NOT NULL,
   price DECIMAL(10,2) NOT NULL,
   CONSTRAINT fk_oi_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-  CONSTRAINT fk_oi_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+  CONSTRAINT fk_oi_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
 );
 
--- Sample data (FIXED IMAGES)
+-- Sample products
 INSERT INTO products (name, description, price, image_url) VALUES
-('Silk Saree', 'Elegant silk saree in mint green and coral red with gold zari.', 1699.00,
- 'https://i.pinimg.com/originals/d7/fc/de/d7fcde6fbca352a66ecf5d7c5908b827.jpg'),
-
-('Laptop', 'Premium Dell ultrabook with a sleek gold finish.', 49999.00,
- 'https://i.dell.com/sites/csimages/Master_Imagery/all/laptop-image.png'),
-
-('Crocs', 'Comfortable sporty flip-flops.', 1299.00,
- 'https://tse3.mm.bing.net/th/id/OIP.Tk49fW5maNojUfCwTz4zrQHaFj');
+('Wireless Mouse', 'Ergonomic 2.4GHz mouse', 699.00, 'https://picsum.photos/seed/mouse/400/300'),
+('Mechanical Keyboard', 'Blue switches, RGB', 3499.00, 'https://picsum.photos/seed/keyboard/400/300'),
+('USB-C Hub', '4-in-1 hub with HDMI', 1299.00, 'https://picsum.photos/seed/hub/400/300')
+ON DUPLICATE KEY UPDATE name=name;
